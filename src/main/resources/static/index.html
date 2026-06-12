@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Fault Diagnosis System</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: #0d1117; color: #e6edf3; min-height: 100vh; padding: 2rem; }
+        h1 { text-align: center; margin-bottom: 2rem; color: #58a6ff; }
+        .container { max-width: 900px; margin: 0 auto; }
+        select, textarea {
+            width: 100%; padding: 10px; margin-bottom: 1rem;
+            background: #161b22; color: #e6edf3;
+            border: 1px solid #30363d; border-radius: 8px; font-size: 14px;
+        }
+        textarea { min-height: 180px; font-family: monospace; resize: vertical; }
+        button {
+            width: 100%; padding: 12px;
+            background: #238636; color: white;
+            border: none; border-radius: 8px;
+            font-size: 16px; cursor: pointer; margin-bottom: 1rem;
+        }
+        button:hover { background: #2ea043; }
+        button:disabled { background: #444; cursor: not-allowed; }
+        .severity-badge {
+            display: inline-block; padding: 4px 12px; border-radius: 6px;
+            font-size: 13px; font-weight: bold; margin-bottom: 1rem;
+        }
+        .sev-Critical { background: #da3633; color: white; }
+        .sev-High { background: #db6d28; color: white; }
+        .sev-Medium { background: #d29922; color: black; }
+        .sev-Low { background: #238636; color: white; }
+        .card {
+            background: #161b22; border: 1px solid #30363d;
+            border-radius: 8px; padding: 1.2rem; margin-bottom: 1rem;
+        }
+        .card h3 { color: #58a6ff; margin-bottom: 8px; }
+        .card p { white-space: pre-wrap; line-height: 1.6; font-size: 14px; }
+        .loading { text-align: center; color: #58a6ff; padding: 2rem; }
+        #output { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛠️ Smart Fault Diagnosis System</h1>
+
+        <select id="machineType">
+            <option value="CNC Machine">CNC Machine</option>
+            <option value="Industrial Motor">Industrial Motor</option>
+            <option value="Hydraulic Press">Hydraulic Press</option>
+            <option value="Conveyor System">Conveyor System</option>
+            <option value="HVAC System">HVAC System</option>
+            <option value="Robotic Arm">Robotic Arm</option>
+            <option value="Generator">Generator</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <textarea id="errorLog" placeholder="Paste error logs or sensor data here...
+e.g.
+Temperature: 95°C (Normal: 60-75°C)
+Vibration: 8.2 mm/s (Normal: <4.5 mm/s)
+Error Code: E-204
+Bearing noise detected at 14:32"></textarea>
+
+        <button id="btn" onclick="diagnose()">🔍 Diagnose Fault</button>
+
+        <div id="output">
+            <div id="severityDisplay"></div>
+            <div class="card">
+                <h3>🔬 Diagnosis</h3>
+                <p id="diagnosisText"></p>
+            </div>
+            <div class="card">
+                <h3>🔧 Suggested Fix</h3>
+                <p id="fixText"></p>
+            </div>
+            <div class="card">
+                <h3>📈 Failure Prediction</h3>
+                <p id="predictionText"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function diagnose() {
+            const errorLog = document.getElementById('errorLog').value.trim();
+            const machineType = document.getElementById('machineType').value;
+            const btn = document.getElementById('btn');
+            const output = document.getElementById('output');
+
+            if (!errorLog) { alert('Please enter error logs or sensor data!'); return; }
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Diagnosing...';
+            output.style.display = 'block';
+            document.getElementById('severityDisplay').innerHTML = '<div class="loading">Analyzing fault data...</div>';
+            document.getElementById('diagnosisText').textContent = '';
+            document.getElementById('fixText').textContent = '';
+            document.getElementById('predictionText').textContent = '';
+
+            try {
+                const response = await fetch('/api/diagnose', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ errorLog, machineType })
+                });
+
+                const data = await response.json();
+
+                document.getElementById('severityDisplay').innerHTML =
+                    `<span class="severity-badge sev-${data.severity}">⚠️ Severity: ${data.severity}</span>`;
+                document.getElementById('diagnosisText').textContent = data.diagnosis;
+                document.getElementById('fixText').textContent = data.suggestedFix;
+                document.getElementById('predictionText').textContent = data.prediction;
+
+            } catch (error) {
+                document.getElementById('severityDisplay').innerHTML = 'Error: ' + error.message;
+            }
+
+            btn.disabled = false;
+            btn.textContent = '🔍 Diagnose Fault';
+        }
+    </script>
+</body>
+</html>
